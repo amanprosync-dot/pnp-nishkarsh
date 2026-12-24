@@ -52,7 +52,7 @@ function doPost(e) {
       now.toISOString(),
       clean_(p.name),
       clean_(p.email),
-      clean_(p.phone),
+      cleanPhone_(p.phone),
       clean_(p.utm_source),
       clean_(p.utm_medium),
       clean_(p.utm_campaign),
@@ -72,7 +72,11 @@ function doPost(e) {
       clean_(p.user_agent)
     ];
 
-    sheet.appendRow(row);
+    // Write as plain text so "+91 98765…" is kept exactly as sent
+    var r = sheet.getLastRow() + 1;
+    var range = sheet.getRange(r, 1, 1, row.length);
+    range.setNumberFormat("@");
+    range.setValues([row]);
     return json_({ ok: true, id: id });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -110,6 +114,11 @@ function clean_(v) {
   var s = String(v).trim().slice(0, 1000);
   if (/^[=+\-@]/.test(s)) s = "'" + s;
   return s;
+}
+
+// Phone: country code + number, e.g. "+91 9876543210" (digits, +, spaces only).
+function cleanPhone_(v) {
+  return String(v || "").replace(/[^\d+ ]/g, "").trim().slice(0, 30);
 }
 
 function deriveChannel_(p) {

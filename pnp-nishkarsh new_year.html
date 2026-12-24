@@ -3087,6 +3087,41 @@
       .em-field.bad .em-err {
         display: block;
       }
+      .em-phone {
+        display: grid;
+        grid-template-columns: 148px 1fr;
+        gap: 8px;
+      }
+      .em-field select {
+        width: 100%;
+        padding: 14px 10px;
+        border-radius: 12px;
+        border: 1.5px solid #333;
+        background: #121212;
+        color: #fff;
+        font: inherit;
+        font-size: 15px;
+        outline: none;
+        cursor: pointer;
+        text-overflow: ellipsis;
+      }
+      .em-field select:focus {
+        border-color: var(--o);
+        box-shadow: 0 0 0 4px rgba(255, 107, 0, 0.18);
+      }
+      .em-field.bad select,
+      .em-field.bad input {
+        border-color: var(--red);
+      }
+      .em-field select option {
+        background: #121212;
+        color: #fff;
+      }
+      @media (max-width: 480px) {
+        .em-phone {
+          grid-template-columns: 124px 1fr;
+        }
+      }
       .em-submit {
         width: 100%;
         margin-top: 8px;
@@ -4433,8 +4468,59 @@
         </div>
         <div class="em-field">
           <label for="emPhone">Phone No. <b>*</b></label>
-          <input id="emPhone" name="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" />
-          <div class="em-err">Phone number must be exactly 10 digits.</div>
+          <div class="em-phone">
+            <select id="emCode" name="country_code" aria-label="Country code">
+            <option value="91" selected>India (+91)</option>
+            <option value="1">United States (+1)</option>
+            <option value="1">Canada (+1)</option>
+            <option value="44">United Kingdom (+44)</option>
+            <option value="971">United Arab Emirates (+971)</option>
+            <option value="966">Saudi Arabia (+966)</option>
+            <option value="974">Qatar (+974)</option>
+            <option value="965">Kuwait (+965)</option>
+            <option value="968">Oman (+968)</option>
+            <option value="973">Bahrain (+973)</option>
+            <option value="65">Singapore (+65)</option>
+            <option value="60">Malaysia (+60)</option>
+            <option value="61">Australia (+61)</option>
+            <option value="64">New Zealand (+64)</option>
+            <option value="977">Nepal (+977)</option>
+            <option value="880">Bangladesh (+880)</option>
+            <option value="94">Sri Lanka (+94)</option>
+            <option value="92">Pakistan (+92)</option>
+            <option value="975">Bhutan (+975)</option>
+            <option value="960">Maldives (+960)</option>
+            <option value="93">Afghanistan (+93)</option>
+            <option value="230">Mauritius (+230)</option>
+            <option value="49">Germany (+49)</option>
+            <option value="33">France (+33)</option>
+            <option value="39">Italy (+39)</option>
+            <option value="34">Spain (+34)</option>
+            <option value="31">Netherlands (+31)</option>
+            <option value="353">Ireland (+353)</option>
+            <option value="41">Switzerland (+41)</option>
+            <option value="46">Sweden (+46)</option>
+            <option value="7">Russia (+7)</option>
+            <option value="90">Turkey (+90)</option>
+            <option value="20">Egypt (+20)</option>
+            <option value="27">South Africa (+27)</option>
+            <option value="234">Nigeria (+234)</option>
+            <option value="254">Kenya (+254)</option>
+            <option value="233">Ghana (+233)</option>
+            <option value="66">Thailand (+66)</option>
+            <option value="62">Indonesia (+62)</option>
+            <option value="63">Philippines (+63)</option>
+            <option value="84">Vietnam (+84)</option>
+            <option value="852">Hong Kong (+852)</option>
+            <option value="86">China (+86)</option>
+            <option value="81">Japan (+81)</option>
+            <option value="82">South Korea (+82)</option>
+            <option value="55">Brazil (+55)</option>
+            <option value="52">Mexico (+52)</option>
+            </select>
+            <input id="emPhone" name="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit mobile number" />
+          </div>
+          <div class="em-err" id="emPhoneErr">Phone number must be exactly 10 digits.</div>
         </div>
         <button type="submit" class="btn em-submit">Continue to Payment</button>
         <p class="em-note">&#128274; Your details are only used for your enrollment.</p>
@@ -4446,7 +4532,8 @@
           form = document.getElementById("enrollForm"),
           fName = document.getElementById("emName"),
           fEmail = document.getElementById("emEmail"),
-          fPhone = document.getElementById("emPhone");
+          fPhone = document.getElementById("emPhone"),
+          fCode = document.getElementById("emCode");
         /* First-touch tracking (UTM, click IDs, referrer, landing URL) */
         var TKEY = "pnpTouch";
         var touch = null;
@@ -4486,10 +4573,19 @@
         var KEY = "pnpEnrollDetails";
         try { localStorage.removeItem(KEY); } catch (e) {} /* clear anything saved earlier */
         function setBad(input, bad) {
-          input.parentNode.classList.toggle("bad", bad);
+          input.closest(".em-field").classList.toggle("bad", bad);
         }
+        var submitBtn = form.querySelector(".em-submit");
+        function resetBtn() {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Continue to Payment";
+        }
+        /* Coming back from the payment page (Back button / bfcache) */
+        window.addEventListener("pageshow", resetBtn);
         function open() {
+          resetBtn();
           form.reset();
+          applyPhoneRule();
           form.querySelectorAll(".bad").forEach(function (x) { x.classList.remove("bad"); });
           modal.classList.add("open");
           document.body.style.overflow = "hidden";
@@ -4513,8 +4609,22 @@
         document.getElementById("emClose").addEventListener("click", close);
         modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
         document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+        function phoneRule() {
+          var india = fCode.value === "91";
+          return india
+            ? { min: 10, max: 10, ph: "10-digit mobile number", err: "Phone number must be exactly 10 digits." }
+            : { min: 6, max: 15, ph: "Phone number", err: "Enter a valid phone number (6 to 15 digits, without the country code)." };
+        }
+        function applyPhoneRule() {
+          var r = phoneRule();
+          fPhone.maxLength = r.max;
+          fPhone.placeholder = r.ph;
+          fPhone.value = fPhone.value.replace(/\D/g, "").slice(0, r.max);
+          document.getElementById("emPhoneErr").textContent = r.err;
+        }
+        fCode.addEventListener("change", function () { applyPhoneRule(); setBad(fPhone, false); });
         fPhone.addEventListener("input", function () {
-          fPhone.value = fPhone.value.replace(/\D/g, "").slice(0, 10);
+          fPhone.value = fPhone.value.replace(/\D/g, "").slice(0, phoneRule().max);
         });
         [fName, fEmail, fPhone].forEach(function (i) {
           i.addEventListener("input", function () { setBad(i, false); });
@@ -4526,25 +4636,26 @@
             phone = fPhone.value.trim();
           var okName = name.length >= 2,
             okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email),
-            okPhone = /^\d{10}$/.test(phone);
+            okPhone = phone.length >= phoneRule().min && phone.length <= phoneRule().max;
           setBad(fName, !okName);
           setBad(fEmail, !okEmail);
           setBad(fPhone, !okPhone);
           if (!okName) return fName.focus();
           if (!okEmail) return fEmail.focus();
           if (!okPhone) return fPhone.focus();
-          var q = new URLSearchParams({
-            name: name,
-            full_name: name,
-            email: email,
-            phone: phone,
-            contact: phone,
-          });
+          var dial = "+" + fCode.value;
+          var isIndia = fCode.value === "91";
+          var qd = { name: name, full_name: name, email: email };
+          /* India: 10 digits. Other countries: full international format (+<code><number>) */
+          var full = isIndia ? phone : dial + phone;
+          qd.phone = full;
+          qd.contact = full;
+          var q = new URLSearchParams(qd);
           var lead = {
             submission_id: uuid(),
             name: name,
             email: email,
-            phone: phone,
+            phone: dial + " " + phone,
             referrer: touch.referrer,
             landing_url: touch.landing_url,
             page: location.pathname.split("/").pop() || location.pathname,
