@@ -4497,18 +4497,13 @@
           return Promise.race([req, new Promise(function (r) { setTimeout(r, 2000); })]);
         }
         var KEY = "pnpEnrollDetails";
-        try {
-          var saved = JSON.parse(localStorage.getItem(KEY) || "null");
-          if (saved) {
-            fName.value = saved.name || "";
-            fEmail.value = saved.email || "";
-            fPhone.value = saved.phone || "";
-          }
-        } catch (e) {}
+        try { localStorage.removeItem(KEY); } catch (e) {} /* clear anything saved earlier */
         function setBad(input, bad) {
           input.parentNode.classList.toggle("bad", bad);
         }
         function open() {
+          form.reset();
+          form.querySelectorAll(".bad").forEach(function (x) { x.classList.remove("bad"); });
           modal.classList.add("open");
           document.body.style.overflow = "hidden";
           setTimeout(function () { fName.focus(); }, 50);
@@ -4551,7 +4546,6 @@
           if (!okName) return fName.focus();
           if (!okEmail) return fEmail.focus();
           if (!okPhone) return fPhone.focus();
-          try { localStorage.setItem(KEY, JSON.stringify({ name: name, email: email, phone: phone })); } catch (err) {}
           var q = new URLSearchParams({
             name: name,
             full_name: name,
